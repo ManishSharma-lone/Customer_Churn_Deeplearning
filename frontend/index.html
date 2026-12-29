@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChurnSense | Customer churn prediction</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="#top">ChurnSense</a>
+  <nav><a href="#predict">Predict</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>
+</header>
+<main id="top">
+  <section class="hero">
+    <div>
+      <h1>See which customers may leave</h1>
+      <p>Enter a bank customer’s profile and a neural network estimates their risk of churning.</p>
+      <a class="btn" href="#predict">Start Prediction</a>
+    </div>
+    <svg viewBox="0 0 400 240" role="img" aria-label="S-shaped curve from low to high churn risk">
+      <path class="grid" d="M20 40H380M20 120H380M20 200H380"/>
+      <path class="curve" d="M20 196C160 196 170 188 200 120S240 44 380 44"/>
+      <circle cx="110" cy="191" r="9" fill="#0f8a6a"/><circle cx="300" cy="52" r="9" fill="#c2413b"/>
+      <text x="80" y="224">Likely to stay</text><text x="260" y="28">Likely to leave</text>
+    </svg>
+  </section>
+  <section id="predict" class="card">
+    <h2>Customer profile</h2>
+    <form id="form" novalidate>
+      <div id="fields"></div>
+      <div class="actions">
+        <button class="btn" id="submit" type="submit">Predict</button>
+        <button class="btn ghost" type="reset">Reset</button>
+      </div>
+    </form>
+  </section>
+  <section id="result" class="card" hidden aria-live="polite">
+    <h2 id="label"></h2>
+    <p id="explain"></p>
+    <div id="meter">
+      <strong id="percent"></strong> <span>churn probability</span>
+      <div class="track"><div id="bar"></div></div>
+    </div>
+    <button class="btn ghost" id="again" type="button">Make another prediction</button>
+  </section>
+  <section id="how">
+    <h2>How it works</h2>
+    <ol>
+      <li><b>You enter the profile.</b> The form validates every value before sending it.</li>
+      <li><b>The system prepares it.</b> Inputs are formatted and scaled automatically.</li>
+      <li><b>The risk score is returned.</b> You receive an instant churn prediction and probability estimate.</li>
+    </ol>
+  </section>
+  <section id="faq">
+    <h2>Questions</h2>
+    <details><summary>What does the percentage mean?</summary><p>It is the model’s output between 0 and 1. It is an estimate, not a certainty.</p></details>
+    <details><summary>Does it explain why a customer may leave?</summary><p>No. The model returns a score only.</p></details>
+  </section>
+</main>
+<footer>ChurnSense · Customer churn prediction</footer>
+<div id="toast" role="status"></div>
+<script src="script.js"></script>
+</body>
+</html>

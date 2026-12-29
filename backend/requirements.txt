@@ -1,0 +1,20 @@
+# Core FastAPI Backend Dependencies
+fastapi>=0.115.0
+uvicorn>=0.30.0
+pydantic>=2.7.0
+
+# Data Preprocessing & Saved Model Artifacts
+numpy>=1.26.0
+pandas>=2.2.0
+scikit-learn>=1.5.0
+joblib>=1.4.0
+h5py>=3.11.0
+keras>=3.0.0
+
+# Optional: install tensorflow to enable native `pickle.load()` via Keras TF backend.
+# Without tensorflow, backend/main.py automatically executes the exact float32 weights
+# embedded inside customer.pkl using h5py + NumPy.
+# tensorflow>=2.16.0
+
+# API Testing
+httpx>=0.27.0
