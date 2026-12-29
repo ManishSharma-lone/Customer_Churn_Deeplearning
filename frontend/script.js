@@ -1,5 +1,5 @@
 // ===== MATCH THESE TO YOUR BACKEND =====
-const API_URL = "http://127.0.0.1:8000/predict";
+const API_URL = "https://customer-churn-deeplearning.onrender.com/predict";
 
 // [request key, label, type/options, min, max, hint]
 const GROUPS = {
@@ -73,94 +73,94 @@ function toast(text, failed) {
 
 // Parse FastAPI /predict JSON response directly
 function parse(data) {
-    const p = Number(data.churn_probability);
-    const pred = Number(data.prediction);
-    if (!Number.isFinite(p) || p < 0 || p > 1 || (pred !== 0 && pred !== 1)) {
-      throw new Error("Unrecognised response: " + JSON.stringify(data));
+  const p = Number(data.churn_probability);
+  const pred = Number(data.prediction);
+  if (!Number.isFinite(p) || p < 0 || p > 1 || (pred !== 0 && pred !== 1)) {
+    throw new Error("Unrecognised response: " + JSON.stringify(data));
+  }
+  return { risk: pred === 1, p };
+}
+
+function show({ risk, p }) {
+  const box = $("result");
+  box.hidden = false;
+  box.classList.toggle("risk", risk);
+  $("label").textContent = risk ? "⚠ Likely to leave" : "✓ Likely to stay";
+  $("explain").textContent = risk
+    ? "The model places this customer in the churn group. Consider following up."
+    : "The model places this customer in the retained group.";
+  $("meter").hidden = false;
+  $("percent").textContent = (p * 100).toFixed(1) + "%";
+  $("bar").style.width = "0%";
+  requestAnimationFrame(() => {
+    $("bar").style.width = (p * 100).toFixed(1) + "%";
+  });
+  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+let request;
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const bad = FIELDS.filter(f => !check(f));
+  if (bad.length) return $(bad[0][0]).focus();
+
+  const body = {};
+  FIELDS.forEach(([key, , type]) => {
+    const v = $(key).value.trim();
+    const isNumeric = type === "int" || type === "number" || key === "HasCrCard" || key === "IsActiveMember";
+    body[key] = isNumeric ? Number(v) : v;
+  });
+
+  const button = $("submit");
+  button.disabled = true;
+  button.classList.add("loading");
+  button.textContent = "Predicting";
+  $("result").hidden = true;
+  request = new AbortController();
+  const current = request;
+  const timeout = setTimeout(() => current.abort("timeout"), 60000);
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: current.signal
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      const detail = data?.details?.join(" | ") || data?.error || data?.detail || `HTTP ${res.status}`;
+      throw new Error(detail);
     }
-    return { risk: pred === 1, p };
+    show(parse(data));
+    toast("Prediction ready");
+  } catch (err) {
+    console.error(err);
+    if (current.signal.reason !== "reset") {
+      const message = err instanceof TypeError
+        ? "Cannot reach the API. Check that it is running and allows CORS."
+        : (current.signal.reason === "timeout" ? "Request timed out. The server may still be waking up — please try again." : (err.message || "Prediction failed."));
+      toast(message, true);
+    }
+  } finally {
+    clearTimeout(timeout);
+    button.disabled = false;
+    button.classList.remove("loading");
+    button.textContent = "Predict";
   }
+});
 
-  function show({ risk, p }) {
-    const box = $("result");
-    box.hidden = false;
-    box.classList.toggle("risk", risk);
-    $("label").textContent = risk ? "⚠ Likely to leave" : "✓ Likely to stay";
-    $("explain").textContent = risk
-      ? "The model places this customer in the churn group. Consider following up."
-      : "The model places this customer in the retained group.";
-    $("meter").hidden = false;
-    $("percent").textContent = (p * 100).toFixed(1) + "%";
-    $("bar").style.width = "0%";
-    requestAnimationFrame(() => {
-      $("bar").style.width = (p * 100).toFixed(1) + "%";
-    });
-    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }
+$("form").addEventListener("reset", () => {
+  request?.abort("reset");
+  $("result").hidden = true;
+  $("bar").style.width = "0%";
+  FIELDS.forEach(([key]) => {
+    $(key).removeAttribute("aria-invalid");
+    $(key + "-msg").textContent = $(key + "-msg").dataset.hint;
+    $(key + "-msg").className = "";
+  });
+});
 
-  let request;
-  $("form").addEventListener("submit", async e => {
-    e.preventDefault();
-    const bad = FIELDS.filter(f => !check(f));
-    if (bad.length) return $(bad[0][0]).focus();
-
-    const body = {};
-      FIELDS.forEach(([key, , type]) => {
-        const v = $(key).value.trim();
-        const isNumeric = type === "int" || type === "number" || key === "HasCrCard" || key === "IsActiveMember";
-        body[key] = isNumeric ? Number(v) : v;
-      });
-
-      const button = $("submit");
-      button.disabled = true;
-      button.classList.add("loading");
-      button.textContent = "Predicting";
-      $("result").hidden = true;
-      request = new AbortController();
-      const current = request;
-      const timeout = setTimeout(() => current.abort("timeout"), 60000);
-      try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-          signal: current.signal
-        });
-        const data = await res.json().catch(() => null);
-        if (!res.ok) {
-          const detail = data?.details?.join(" | ") || data?.error || data?.detail || `HTTP ${res.status}`;
-          throw new Error(detail);
-        }
-        show(parse(data));
-        toast("Prediction ready");
-      } catch (err) {
-        console.error(err);
-        if (current.signal.reason !== "reset") {
-          const message = err instanceof TypeError
-            ? "Cannot reach the API. Check that it is running and allows CORS."
-            : (current.signal.reason === "timeout" ? "Request timed out. The server may still be waking up — please try again." : (err.message || "Prediction failed."));
-          toast(message, true);
-        }
-      } finally {
-        clearTimeout(timeout);
-        button.disabled = false;
-        button.classList.remove("loading");
-        button.textContent = "Predict";
-      }
-    });
-
-    $("form").addEventListener("reset", () => {
-      request?.abort("reset");
-      $("result").hidden = true;
-      $("bar").style.width = "0%";
-      FIELDS.forEach(([key]) => {
-        $(key).removeAttribute("aria-invalid");
-        $(key + "-msg").textContent = $(key + "-msg").dataset.hint;
-        $(key + "-msg").className = "";
-      });
-    });
-
-    $("again").addEventListener("click", () => {
-      $("form").reset();
-      $("predict").scrollIntoView();
-    });
+$("again").addEventListener("click", () => {
+  $("form").reset();
+  $("predict").scrollIntoView();
+});
